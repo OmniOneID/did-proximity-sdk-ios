@@ -67,6 +67,11 @@ iOS MdocProximity DataModel
         - [4.1. Unsupported vs Configuration Required](#41-unsupported-vs-configuration-required)
         - [4.2. NFC on iOS](#42-nfc-on-ios)
         - [4.3. Bluetooth Query Limits](#43-bluetooth-query-limits)
+- [Logging](#logging)
+    - [1. MdocLog](#1-mdoclog)
+    - [2. MdocLogLevel](#2-mdocloglevel)
+    - [3. MdocLogCategory](#3-mdoclogcategory)
+    - [4. MdocLogEntry](#4-mdoclogentry)
 
 <br>
 
@@ -953,3 +958,150 @@ Entitlements belong to the integrating app, not to the SDK. An app that does not
 - If Bluetooth permission is **not yet determined**, the query answers `.supported`. Determining it requires creating a Bluetooth manager, which makes the OS show the permission prompt; that timing is left to the app (the first `start()` or `connect()`). Denied or restricted permission is readable without a manager and is reported immediately as `.configurationRequired(action: .grantPermission("bluetooth"))`.
 - The Bluetooth **power state arrives asynchronously**. The first query after permission is granted may not know the state yet and answers `.supported`; later queries reflect a powered-off radio as `.configurationRequired(action: .enableBluetooth)`. Unknown state is not reported as unavailable. If the state was not known, the same value arrives later as a session error. In every case the app sees the same value.
 - The SDK does not show the iOS system alert asking to turn Bluetooth on. A powered-off radio is reported only through the values above; whether and how to guide the user is up to the app. The permission prompt shown by the OS when Bluetooth is first used is separate and cannot be suppressed by the SDK.
+
+<br>
+
+# Logging
+
+The SDK log is off by default. The app turns it on to capture what led up to a problem — once a session has failed, the moment cannot be reproduced.
+
+Keys, shared secrets, the SessionTranscript, message contents (encrypted or not), data element values and certificates are **never logged** at any level. Entries carry states, kinds, lengths and status codes only, so they are safe to collect at every level.
+
+## 1. MdocLog
+
+### Description
+
+`The SDK logger. Off by default.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public enum MdocLog {
+    public static let subsystem: String
+    public static var level: MdocLogLevel
+    public static var handler: ((MdocLogEntry) -> Void)?
+    public static var systemLogEnabled: Bool
+}
+```
+
+### Property
+
+| Name             | Type                          | Description                                  | **M/O** | **Note** |
+|------------------|-------------------------------|----------------------------------------------|---------|----------|
+| subsystem        | String                        | Unified logging subsystem                    |    M    | `com.omnione.mdocproximity`. Filter by it in Console.app |
+| level            | MdocLogLevel                  | Most detailed level that is logged           |    M    | Default `.off`. [MdocLogLevel](#2-mdocloglevel) |
+| handler          | ((MdocLogEntry) -> Void)?     | Receives each entry                          |    O    | Default `nil`. [MdocLogEntry](#4-mdoclogentry) |
+| systemLogEnabled | Bool                          | Whether entries also go to Apple's unified logging (`os.Logger`) |    M    | Default `true` |
+
+- `handler` is called on an SDK-internal serial queue, in the order the entries were made. It never runs on the caller's thread or inside SDK locks, so it may call back into the SDK.
+- The properties are global to the process and may be set from any thread. A change applies to entries made after it.
+- While `level` is `.off`, the SDK does not build log messages.
+
+### Usage
+
+```swift
+MdocLog.level = .debug
+MdocLog.handler = { entry in
+    logFile.append(entry.formatted)   // 2026-11-06T09:12:03.120Z [INFO] [session] reader state connecting -> connected
+}
+MdocLog.systemLogEnabled = true       // also write to Console.app
+```
+
+`MdocLog` is available from `import MdocProximitySDK`, `import MdocDevice` and `import MdocReader`.
+
+<br>
+
+## 2. MdocLogLevel
+
+### Description
+
+`How much the SDK logs. Each level includes the ones above it.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public enum MdocLogLevel: Int, Comparable, CustomStringConvertible {
+    case off = 0
+    case error
+    case warning
+    case info
+    case debug
+}
+```
+
+### Property
+
+| Name    | Description                                                                 | **Note** |
+|---------|-----------------------------------------------------------------------------|----------|
+| off     | Nothing is logged                                                           | Default  |
+| error   | Failures that end a session                                                 | `description` `ERROR` |
+| warning | Recoverable problems — L2CAP falling back to GATT, a candidate transport lost, a Handover Request refused | `description` `WARN` |
+| info    | Session lifecycle — state changes, engagement, the transport chosen, messages sent and received, verification results | `description` `INFO` |
+| debug   | Link-level detail — candidate transport events, BLE parts and MTU, NFC APDU status words | `description` `DEBUG` |
+
+<br>
+
+## 3. MdocLogCategory
+
+### Description
+
+`The part of the SDK an entry comes from. Also used as the os.Logger category.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public enum MdocLogCategory: String, CaseIterable {
+    case session
+    case engagement
+    case transport
+    case ble
+    case nfc
+    case verify
+}
+```
+
+### Property
+
+| Name       | Description                                          |
+|------------|------------------------------------------------------|
+| session    | State changes, session keys, messages sent and received, timeouts, termination |
+| engagement | `start` / `connect` / `connectViaNFC`, QR and NFC engagement, Handover Request and Select |
+| transport  | Candidate transports, the transport chosen, connection setup |
+| ble        | GATT peripheral and central, L2CAP                   |
+| nfc        | NFC reader session, tag detection, card emulation    |
+| verify     | Verification and trust resolution results            |
+
+<br>
+
+## 4. MdocLogEntry
+
+### Description
+
+`One log entry delivered to MdocLog.handler.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public struct MdocLogEntry {
+    public let date: Date
+    public let level: MdocLogLevel
+    public let category: MdocLogCategory
+    public let message: String
+
+    public var formatted: String
+}
+```
+
+### Property
+
+| Name      | Type            | Description                              | **M/O** | **Note** |
+|-----------|-----------------|------------------------------------------|---------|----------|
+| date      | Date            | When the entry was made                  |    M    |          |
+| level     | MdocLogLevel    | Level of the entry                       |    M    | [MdocLogLevel](#2-mdocloglevel) |
+| category  | MdocLogCategory | Part of the SDK                          |    M    | [MdocLogCategory](#3-mdoclogcategory) |
+| message   | String          | Message text                             |    M    | Free text for people to read. Do not parse it |
+| formatted | String          | One-line form of the entry               |    M    | `<ISO 8601 with milliseconds> [LEVEL] [category] message` |

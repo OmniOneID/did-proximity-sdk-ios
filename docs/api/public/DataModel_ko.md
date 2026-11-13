@@ -67,6 +67,11 @@ iOS MdocProximity DataModel
         - [4.1. unsupported 와 configurationRequired](#41-unsupported-와-configurationrequired)
         - [4.2. iOS 의 NFC](#42-ios-의-nfc)
         - [4.3. Bluetooth 조회의 한계](#43-bluetooth-조회의-한계)
+- [로그](#로그)
+    - [1. MdocLog](#1-mdoclog)
+    - [2. MdocLogLevel](#2-mdocloglevel)
+    - [3. MdocLogCategory](#3-mdoclogcategory)
+    - [4. MdocLogEntry](#4-mdoclogentry)
 
 <br>
 
@@ -953,3 +958,150 @@ caps.mdocReader.nfc  // No NFC reader radio                       -> .unsupporte
 - Bluetooth 권한이 **아직 결정되지 않았으면** `.supported` 로 답한다. 판정하려면 Bluetooth 매니저를 만들어야 하는데 그 순간 OS 가 권한 프롬프트를 띄우며, 그 시점은 앱이 정한다(첫 `start()` 또는 `connect()`). 거부·제한은 매니저 없이 읽히므로 바로 `.configurationRequired(action: .grantPermission("bluetooth"))` 로 답한다.
 - Bluetooth **전원 상태는 비동기로 온다**. 권한이 허용된 뒤 처음 부른 조회는 상태를 아직 모를 수 있어 `.supported` 로 답하고, 그 뒤 조회부터 꺼짐을 `.configurationRequired(action: .enableBluetooth)` 로 반영한다. 모르는 상태를 "쓸 수 없음"으로 바꾸지 않는다. 조회가 상태를 몰랐다면 같은 값이 나중에 세션 에러로 온다. 어느 경우든 앱이 보는 값은 같다.
 - iOS 의 "Bluetooth 켜기" 시스템 알림은 SDK 가 띄우지 않는다. 꺼짐은 위 값으로만 알리며, 사용자를 안내할지와 그 방식은 앱이 정한다. Bluetooth 를 처음 쓸 때 OS 가 띄우는 권한 프롬프트는 이와 별개이며 SDK 가 막을 수 없다.
+
+<br>
+
+# 로그
+
+SDK 로그는 기본으로 꺼져 있다. 문제가 생긴 뒤에는 그 시점을 다시 재현할 수 없으므로, 앱이 켜 두고 수집한다.
+
+키, 공유 비밀, SessionTranscript, 메시지 내용(암호화 여부와 무관), data element 값, 인증서는 어느 레벨에서도 **남기지 않는다.** 로그에는 상태·종류·길이·상태 코드만 담기므로 모든 레벨에서 수집해도 안전하다.
+
+## 1. MdocLog
+
+### Description
+
+`SDK 로거. 기본으로 꺼져 있다.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public enum MdocLog {
+    public static let subsystem: String
+    public static var level: MdocLogLevel
+    public static var handler: ((MdocLogEntry) -> Void)?
+    public static var systemLogEnabled: Bool
+}
+```
+
+### Property
+
+| Name             | Type                          | Description                                  | **M/O** | **Note** |
+|------------------|-------------------------------|----------------------------------------------|---------|----------|
+| subsystem        | String                        | 통합 로그(unified logging) subsystem          |    M    | `com.omnione.mdocproximity`. Console.app 에서 이 값으로 거른다 |
+| level            | MdocLogLevel                  | 남길 가장 상세한 레벨                          |    M    | 기본 `.off`. [MdocLogLevel](#2-mdocloglevel) |
+| handler          | ((MdocLogEntry) -> Void)?     | 로그 항목을 하나씩 받는다                       |    O    | 기본 `nil`. [MdocLogEntry](#4-mdoclogentry) |
+| systemLogEnabled | Bool                          | Apple 통합 로그(`os.Logger`)에도 남길지 여부    |    M    | 기본 `true` |
+
+- `handler` 는 SDK 내부 직렬 큐에서 로그가 생긴 순서대로 호출된다. 호출한 스레드나 SDK 잠금 안에서 불리지 않으므로 handler 안에서 SDK 를 다시 호출해도 된다.
+- 속성은 프로세스 전역이며 어느 스레드에서나 바꿀 수 있다. 바꾼 뒤에 생기는 로그부터 적용된다.
+- `level` 이 `.off` 이면 SDK 는 로그 메시지를 만들지 않는다.
+
+### Usage
+
+```swift
+MdocLog.level = .debug
+MdocLog.handler = { entry in
+    logFile.append(entry.formatted)   // 2026-11-06T09:12:03.120Z [INFO] [session] reader state connecting -> connected
+}
+MdocLog.systemLogEnabled = true       // Console.app 에도 출력
+```
+
+`MdocLog` 는 `import MdocProximitySDK`, `import MdocDevice`, `import MdocReader` 어느 쪽으로도 쓸 수 있다.
+
+<br>
+
+## 2. MdocLogLevel
+
+### Description
+
+`SDK 가 남기는 로그의 양. 각 레벨은 그 위 레벨을 포함한다.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public enum MdocLogLevel: Int, Comparable, CustomStringConvertible {
+    case off = 0
+    case error
+    case warning
+    case info
+    case debug
+}
+```
+
+### Property
+
+| Name    | Description                                                                 | **Note** |
+|---------|-----------------------------------------------------------------------------|----------|
+| off     | 아무것도 남기지 않는다                                                        | 기본값   |
+| error   | 세션을 끝내는 실패                                                            | `description` `ERROR` |
+| warning | 복구 가능한 문제 — L2CAP 에서 GATT 로 전환, 후보 전송 유실, Handover Request 거절 | `description` `WARN` |
+| info    | 세션 수명주기 — 상태 변화, engagement, 선택된 전송, 메시지 송수신, 검증 결과       | `description` `INFO` |
+| debug   | 링크 수준 세부 — 후보 전송 이벤트, BLE 분할·MTU, NFC APDU 상태 워드              | `description` `DEBUG` |
+
+<br>
+
+## 3. MdocLogCategory
+
+### Description
+
+`로그 항목이 나온 SDK 영역. os.Logger category 로도 쓴다.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public enum MdocLogCategory: String, CaseIterable {
+    case session
+    case engagement
+    case transport
+    case ble
+    case nfc
+    case verify
+}
+```
+
+### Property
+
+| Name       | Description                                          |
+|------------|------------------------------------------------------|
+| session    | 상태 변화, 세션 키, 메시지 송수신, 타임아웃, 종료        |
+| engagement | `start` / `connect` / `connectViaNFC`, QR·NFC engagement, Handover Request·Select |
+| transport  | 후보 전송, 선택된 전송, 연결 수립                      |
+| ble        | GATT peripheral·central, L2CAP                       |
+| nfc        | NFC 리더 세션, 태그 감지, card emulation               |
+| verify     | 검증·신뢰 판정 결과                                    |
+
+<br>
+
+## 4. MdocLogEntry
+
+### Description
+
+`MdocLog.handler 로 전달되는 로그 항목 하나.`
+
+### Declaration
+
+```swift
+// Declaration in Swift
+public struct MdocLogEntry {
+    public let date: Date
+    public let level: MdocLogLevel
+    public let category: MdocLogCategory
+    public let message: String
+
+    public var formatted: String
+}
+```
+
+### Property
+
+| Name      | Type            | Description                              | **M/O** | **Note** |
+|-----------|-----------------|------------------------------------------|---------|----------|
+| date      | Date            | 로그가 생긴 시각                           |    M    |          |
+| level     | MdocLogLevel    | 로그 레벨                                  |    M    | [MdocLogLevel](#2-mdocloglevel) |
+| category  | MdocLogCategory | SDK 영역                                   |    M    | [MdocLogCategory](#3-mdoclogcategory) |
+| message   | String          | 메시지 본문                                |    M    | 사람이 읽는 자유 문장. 파싱하지 않는다 |
+| formatted | String          | 로그 항목의 한 줄 형식                      |    M    | `<밀리초 포함 ISO 8601> [LEVEL] [category] message` |

@@ -26,6 +26,7 @@
     - Session state and delegate callbacks on a configurable queue; session methods may be called from any thread
     - One active session per process
     - Errors as `MdocProximityError`
+    - Opt-in SDK log (`MdocLog`) — off by default, levels and categories, app handler and Console.app output; keys, the SessionTranscript, message contents and data element values are never logged
 
 ### 📦 Distribution
 - Swift Package with one product per role — `MdocDevice`, `MdocReader`

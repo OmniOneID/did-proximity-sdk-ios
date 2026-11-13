@@ -8,7 +8,7 @@ iOS 에서 ISO/IEC 18013-5 device retrieval 을 수행하는 기능을 제공한
 |-------------------|-----------------------------|
 | OS                | iOS                         |
 | Language          | Swift 5                     |
-| IDE               | Xcode 27.0                  |
+| IDE               | Xcode 27.2                  |
 | Compatibility     | iOS 17.0 이상                |
 | Standard          | ISO/IEC 18013-5:2021 — device retrieval |
 | Test Environment  | iPhone 14 (실기기)            |

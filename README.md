@@ -96,7 +96,7 @@ did-proximity-sdk-ios
 |------------------|-----------------------------|
 | OS               | iOS                         |
 | Language         | Swift 5                     |
-| IDE              | Xcode 27.0                  |
+| IDE              | Xcode 27.2                  |
 | Compatibility    | iOS 17.0 and higher         |
 | Standard         | ISO/IEC 18013-5:2021 — device retrieval |
 | Test Environment | iPhone 14 (device)          |
