@@ -1,6 +1,6 @@
 # Changelog
 
-## v1.0.0 (2026-10-27)
+## v3.0.0 (2026-10-27)
 
 ### 🚀 New Features
 - MdocDevice (mdoc — holder app)

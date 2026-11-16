@@ -8,7 +8,7 @@
 #   2. The SPI is not visible through a plain import, only through `@_spi(MdocInternal) import`
 set -e
 
-VERSION="${1:-1.0.0}"
+VERSION="${1:-3.0.0}"
 XC="../release/did-proximity-sdk-ios-${VERSION}/MdocProximitySDK.xcframework/ios-arm64"
 SDK=$(xcrun --sdk iphoneos --show-sdk-path)
 TMP=$(mktemp -d)

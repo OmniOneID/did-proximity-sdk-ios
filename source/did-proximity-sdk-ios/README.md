@@ -26,7 +26,7 @@ Two scripts check that the distributed artifacts can be consumed by apps.
 
 | Script                   | Checks                                                                 |
 |--------------------------|------------------------------------------------------------------------|
-| `verify_xcframework.sh`  | The XCFramework exposes only the public API (run after the build; takes the version as an optional argument, default `1.0.0`) |
+| `verify_xcframework.sh`  | The XCFramework exposes only the public API (run after the build; takes the version as an optional argument, default `3.0.0`) |
 | `verify_spm_products.sh` | Each SPM product brings the shared modules along with a single `import` |
 
 ```bash
@@ -65,7 +65,7 @@ The package provides one product per role. An app adds only the product for its 
     ```text
     https://github.com/OmniOneID/did-proximity-sdk-ios.git
     ```
-4. Select **Version ≥ 1.0.0**.
+4. Select **Version ≥ 3.0.0**.
 5. Add the product for your app's role to your target.
 
 ### Notes

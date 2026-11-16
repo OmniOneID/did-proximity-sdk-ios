@@ -58,7 +58,7 @@ did-proximity-sdk-ios
     │   └── Harness
     │       └── MdocProbe
     └── release
-        └── did-proximity-sdk-ios-1.0.0
+        └── did-proximity-sdk-ios-3.0.0
             └── MdocProximitySDK.xcframework
 ```
 

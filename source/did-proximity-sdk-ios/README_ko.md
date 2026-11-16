@@ -27,7 +27,7 @@ iOS 에서 ISO/IEC 18013-5 device retrieval 을 수행하는 기능을 제공한
 
 | 스크립트                  | 확인 내용                                                              |
 |--------------------------|------------------------------------------------------------------------|
-| `verify_xcframework.sh`  | XCFramework 가 공개 API 만 노출하는지 확인 (빌드 후 실행, 버전을 인자로 받으며 기본값 `1.0.0`) |
+| `verify_xcframework.sh`  | XCFramework 가 공개 API 만 노출하는지 확인 (빌드 후 실행, 버전을 인자로 받으며 기본값 `3.0.0`) |
 | `verify_spm_products.sh` | SPM product 마다 `import` 한 줄로 공용 모듈까지 쓸 수 있는지 확인          |
 
 ```bash
@@ -66,7 +66,7 @@ import MdocProximitySDK
     ```text
     https://github.com/OmniOneID/did-proximity-sdk-ios.git
     ```
-4. **Version ≥ 1.0.0**을 선택합니다.
+4. **Version ≥ 3.0.0**을 선택합니다.
 5. 앱 역할에 맞는 product 를 타깃에 추가합니다.
 
 ### 참고사항

@@ -21,11 +21,11 @@ iOS MdocDevice API
 - Subject: MdocDeviceAPI
 - Writer: JooHyun Park
 - Date: 2026-10-12
-- Version: v1.0.0
+- Version: v3.0.0
 
 | Version | Date       | History |
 | ------- | ---------- | ------- |
-| v1.0.0  | 2026-10-12 | Initial |
+| v3.0.0  | 2026-10-12 | Initial |
 
 <div style="page-break-after: always;"></div>
 
