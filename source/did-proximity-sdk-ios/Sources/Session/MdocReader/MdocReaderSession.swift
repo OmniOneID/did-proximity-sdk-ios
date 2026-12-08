@@ -508,7 +508,8 @@ public final class MdocReaderSession {
         let (cipher, transcript, eReaderKeyBytes, transport) = try locked {
             () -> (SessionCipher, SessionTranscriptBytes, OpaqueCBOR, DataRetrievalTransportProtocol) in
             guard _state == .connected, !requested,
-                  let cipher, let transcript, let eReaderKeyBytes, let transport else {
+                  let cipher = self.cipher, let transcript = self.transcript,
+                  let eReaderKeyBytes = self.eReaderKeyBytes, let transport = self.transport else {
                 throw MdocProximityError.invalidState(current: _state.rawValue, attempted: "request")
             }
             requested = true

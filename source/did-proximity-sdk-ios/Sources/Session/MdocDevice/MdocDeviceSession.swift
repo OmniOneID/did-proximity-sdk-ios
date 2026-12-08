@@ -606,7 +606,7 @@ public final class MdocDeviceSession {
 
     private func sendTermination() async throws {
         let transport = locked { () -> DataRetrievalTransportProtocol? in
-            guard let transport else { return nil }
+            guard let transport = self.transport else { return nil }
             ended = true
             return transport
         }
