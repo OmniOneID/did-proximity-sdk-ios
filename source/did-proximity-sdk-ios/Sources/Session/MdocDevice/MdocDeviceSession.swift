@@ -529,7 +529,7 @@ public final class MdocDeviceSession {
 
     public func respond(deviceResponse: Data) async throws {
         let (cipher, transport) = try locked { () -> (SessionCipher, DataRetrievalTransportProtocol?) in
-            guard _state == .awaitingResponse, !responded, let cipher else {
+            guard _state == .awaitingResponse, !responded, let cipher = self.cipher else {
                 throw MdocProximityError.invalidState(current: _state.rawValue, attempted: "respond")
             }
             responded = true
